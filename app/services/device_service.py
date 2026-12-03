@@ -1,6 +1,6 @@
 """Business logic for device management."""
-from app.repositories.device_repository import InMemoryDeviceRepository
-from app.models import DeviceResponse
+from app.repositories.contracts import DeviceRepository
+from app.models import DeviceResponse, DeviceSummary
 from app.events import create_offline_alert
 
 
@@ -17,7 +17,7 @@ class DeviceNotFoundError(Exception):
 class DeviceService:
     """Service for managing devices and business rules."""
 
-    def __init__(self, repository: InMemoryDeviceRepository):
+    def __init__(self, repository: DeviceRepository):
         """Initialize service with a repository."""
         self.repository = repository
 
@@ -28,9 +28,19 @@ class DeviceService:
             raise DeviceAlreadyExistsError(f"Device {device_id} already exists")
         return self.repository.add_device(device_id, name, device_type, ip_address, status)
 
-    def list_devices(self) -> list:
+    def list_devices(self) -> list[DeviceResponse]:
         """List all registered devices."""
         return self.repository.list_devices()
+
+    def get_device_summary(self) -> DeviceSummary:
+        """Summarize device statuses and distinct device types."""
+        devices = self.repository.list_devices()
+        return DeviceSummary(
+            total_devices=len(devices),
+            online_count=sum(device.status == "online" for device in devices),
+            offline_count=sum(device.status == "offline" for device in devices),
+            device_types=sorted({device.device_type for device in devices}),
+        )
 
     def get_device(self, device_id: str) -> DeviceResponse:
         """Get a device by ID; raise DeviceNotFoundError if not found."""

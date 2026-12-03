@@ -2,6 +2,15 @@
 
 A lightweight FastAPI application for monitoring network devices (routers, switches, servers) with in-memory storage and offline-transition alerting.
 
+## Hands-on 2
+
+`GET /devices/summary` reports device counts and sorted unique types.
+`GET /devices/{device_id}/probe` simulates an asynchronous check without changing
+device status or alerts. Run `python -m examples.async_probe_demo` from the
+project root to compare sequential and concurrent probes.
+
+Devices and alerts are stored only in memory and reset when the server restarts.
+
 ## 📅 Day 1 - Capstone Project Complete
 
 **Status:** ✅ **COMPLETE**  
@@ -112,7 +121,9 @@ Documentation/
 |--------|----------|---------|--------|
 | POST | `/devices` | Register device | ✅ 201 |
 | GET | `/devices` | List all devices | ✅ 200 |
+| GET | `/devices/summary` | Summarize device statuses and types | ✅ 200 |
 | GET | `/devices/{id}` | Get device | ✅ 200 |
+| GET | `/devices/{id}/probe` | Simulate a device probe | ✅ 200 |
 | PATCH | `/devices/{id}/status` | Update status | ✅ 200 |
 | GET | `/alerts` | Get offline alerts | ✅ 200 |
 | GET | `/health` | Health check | ✅ 200 |
@@ -147,7 +158,7 @@ $ python -m pytest -q
 **Routes** (`app/routes/devices.py`)
 - HTTP request/response handling
 - JSON validation using Pydantic
-- Exception-to-HTTP translation
+- Business exceptions are translated to HTTP responses by handlers in `app/main.py`
 
 **Service** (`app/services/device_service.py`)
 - Business rules enforcement

@@ -46,6 +46,14 @@ class DeviceResponse(BaseModel):
     status: Literal["online", "offline"]
 
 
+class DeviceSummary(BaseModel):
+    """Summary of registered devices."""
+    total_devices: int
+    online_count: int
+    offline_count: int
+    device_types: list[str]
+
+
 class StatusUpdate(BaseModel):
     """Model for updating device status."""
     status: Literal["online", "offline"]

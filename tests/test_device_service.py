@@ -1,4 +1,5 @@
 """Tests for DeviceService."""
+import asyncio
 import pytest
 from app.repositories.device_repository import InMemoryDeviceRepository
 from app.services.device_service import (
@@ -6,6 +7,7 @@ from app.services.device_service import (
     DeviceAlreadyExistsError,
     DeviceNotFoundError,
 )
+from app.services.probe import simulate_device_probe
 
 
 @pytest.fixture
@@ -155,3 +157,34 @@ def test_list_devices(service):
     assert len(devices) == 2
     assert any(d.device_id == "RTR-201" for d in devices)
     assert any(d.device_id == "SWC-201" for d in devices)
+
+
+def test_empty_device_summary(service):
+    assert service.get_device_summary().model_dump() == {
+        "total_devices": 0,
+        "online_count": 0,
+        "offline_count": 0,
+        "device_types": [],
+    }
+
+
+def test_populated_device_summary(service):
+    service.register("SW-1", "Switch", "switch", "192.168.10.1")
+    service.register("RTR-1", "Router", "router", "192.168.10.2")
+    service.register("SW-2", "Switch 2", "switch", "192.168.10.3")
+    service.update_status("RTR-1", "offline")
+
+    assert service.get_device_summary().model_dump() == {
+        "total_devices": 3,
+        "online_count": 2,
+        "offline_count": 1,
+        "device_types": ["router", "switch"],
+    }
+
+
+def test_simulated_device_probe():
+    assert asyncio.run(simulate_device_probe("RTR-101")) == {
+        "device_id": "RTR-101",
+        "reachable": True,
+        "simulated": True,
+    }
