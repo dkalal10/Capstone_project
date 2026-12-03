@@ -8,6 +8,19 @@ A lightweight FastAPI application for monitoring network devices (routers, switc
 **Date:** December 3, 2026  
 **Duration:** ~75 minutes
 
+### Screenshots
+
+#### 1️⃣ Swagger UI - All 6 Endpoints Live
+![Swagger UI Overview](day1-swagger-ui.png)
+
+#### 2️⃣ API Response Example
+![API Response](day1-api-example.png)
+
+#### 3️⃣ Architecture - 5 Layers
+![Architecture](day1-architecture.png)
+
+---
+
 ### What's Live
 
 - ✅ **6 REST Endpoints** - All working with proper HTTP status codes
