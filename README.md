@@ -1,9 +1,10 @@
 # NetPulse
 
 NetPulse is a Python and FastAPI learning project for registering network devices,
-tracking their status, and recording offline-transition alerts. The application
-uses an in-memory repository; devices and alerts **reset when the server restarts**.
-No database or real network devices are required.
+tracking their status, and recording offline-transition alerts. A SQLAlchemy
+repository stores devices and alerts in the local SQLite database `netpulse.db`,
+so records persist across server restarts. No database server or real network
+devices are required.
 
 ## Setup and run
 
@@ -21,11 +22,30 @@ Open [Swagger UI](http://127.0.0.1:8000/docs) to try the API.
 ```bash
 python -m pytest -q
 python -m examples.async_probe_demo
+python -m examples.sqlite_crud_demo
 ```
 
 The demo compares three simulated probes run sequentially and concurrently.
 Each probe waits for 0.2 seconds; it does not contact a device, change a status,
 or create an alert.
+
+The SQLite CRUD example uses a temporary database and demonstrates Create,
+Read, Update, and Delete without changing the app database or adding a public
+DELETE endpoint.
+
+## Python runtime and persistence
+
+Uvicorn is the ASGI server that runs the FastAPI ASGI application. ASGI supports
+async endpoints such as the simulated probe; its synchronous device lookup is
+offloaded to a worker thread. The other SQLAlchemy-backed routes are synchronous
+`def` handlers, so FastAPI runs their database work outside the async event loop.
+This differs from the older synchronous WSGI interface, which is not designed
+for async request handling.
+
+Each request uses one SQLAlchemy session. Successful requests commit once, and
+exceptions roll back the transaction; an online-to-offline status change and
+its alert are saved together. The local database is created on application
+startup and is ignored by Git.
 
 ## API endpoints
 
@@ -90,13 +110,16 @@ performed before capturing the alert response.
 ```text
 app/
   main.py                       FastAPI app and exception handlers
+  db/                           SQLite engine, session dependency, and ORM models
   models.py                     Request and response models
   events.py                     Offline alert creation
-  repositories/                 Repository protocol and in-memory implementation
+  repositories/                 Repository protocol and storage implementations
+  dependencies.py               Per-request service and repository wiring
   routes/                       HTTP endpoints
   services/                     Device business logic and simulated probe
 examples/async_probe_demo.py    Sequential and concurrent probe demonstration
-tests/                          Isolated in-memory service and probe tests
+examples/sqlite_crud_demo.py    CRUD example using a temporary SQLite database
+tests/                          Isolated service and SQLite persistence tests
 requirements.txt                Python dependencies
 ```
 
